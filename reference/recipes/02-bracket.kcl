@@ -1,0 +1,44 @@
+@settings(defaultLengthUnit = mm, kclVersion = 3.0)
+
+legLength = 40
+thickness = 5
+bracketWidth = 30
+bendRadius = 4
+
+lProfile = sketch(on = XZ) {
+  bottom = line(start = [var 0mm, var 0mm], end = [var 40mm, var 0mm])
+  tipEnd = line(start = [var 40mm, var 0mm], end = [var 40mm, var 5mm])
+  innerFoot = line(start = [var 40mm, var 5mm], end = [var 5mm, var 5mm])
+  innerLeg = line(start = [var 5mm, var 5mm], end = [var 5mm, var 40mm])
+  topEnd = line(start = [var 5mm, var 40mm], end = [var 0mm, var 40mm])
+  back = line(start = [var 0mm, var 40mm], end = [var 0mm, var 0mm])
+  coincident([bottom.end, tipEnd.start])
+  coincident([tipEnd.end, innerFoot.start])
+  coincident([innerFoot.end, innerLeg.start])
+  coincident([innerLeg.end, topEnd.start])
+  coincident([topEnd.end, back.start])
+  coincident([back.end, bottom.start])
+  coincident([bottom.start, ORIGIN])
+  horizontal(bottom)
+  vertical(tipEnd)
+  horizontal(innerFoot)
+  vertical(innerLeg)
+  horizontal(topEnd)
+  vertical(back)
+  horizontalDistance([bottom.start, bottom.end]) == legLength
+  verticalDistance([back.end, back.start]) == legLength
+  verticalDistance([tipEnd.start, tipEnd.end]) == thickness
+  horizontalDistance([topEnd.end, topEnd.start]) == thickness
+}
+
+lRegion = region(segments = [lProfile.bottom, lProfile.tipEnd])
+hide(lProfile)
+bracket = extrude(lRegion, length = bracketWidth, symmetric = true)
+  |> fillet(
+       radius = bendRadius,
+       edges = [{ sideFaces = [lRegion.tags.innerFoot, lRegion.tags.innerLeg] }],
+     )
+  |> fillet(
+       radius = bendRadius + thickness,
+       edges = [{ sideFaces = [lRegion.tags.bottom, lRegion.tags.back] }],
+     )

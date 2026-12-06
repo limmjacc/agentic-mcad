@@ -1,0 +1,33 @@
+@settings(defaultLengthUnit = mm, kclVersion = 3.0)
+
+discSketch = sketch(on = XY) {
+  rim = circle(start = [var 30mm, var 0mm], center = [var 0mm, var 0mm])
+  coincident([rim.center, ORIGIN])
+  radius(rim) == 30mm
+}
+disc = extrude(region(segments = [discSketch.rim]), length = 4)
+hide(discSketch)
+
+pinSketch = sketch(on = XY) {
+  pin = circle(start = [var 24mm, var 0mm], center = [var 22mm, var 0mm])
+  horizontalDistance([ORIGIN, pin.center]) == 22mm
+  verticalDistance([ORIGIN, pin.center]) == 0mm
+  radius(pin) == 2mm
+}
+pin = extrude(region(segments = [pinSketch.pin]), length = 10)
+hide(pinSketch)
+
+// Circular pattern: 6 total, including the original.
+pins = patternCircular3d(pin, instances = 6, axis = Z, center = [0, 0, 0])
+wheel = union(concat([disc], items = pins))
+
+// Linear pattern of a separate post, 4 copies 15 mm apart along X.
+postSketch = sketch(on = XY) {
+  p = circle(start = [var 52mm, var 0mm], center = [var 50mm, var 0mm])
+  horizontalDistance([ORIGIN, p.center]) == 50mm
+  verticalDistance([ORIGIN, p.center]) == 0mm
+  radius(p) == 2mm
+}
+post = extrude(region(segments = [postSketch.p]), length = 8)
+hide(postSketch)
+posts = patternLinear3d(post, instances = 4, distance = 15, axis = X)

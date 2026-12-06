@@ -1,0 +1,40 @@
+@settings(defaultLengthUnit = mm, kclVersion = 3.0)
+
+baseSketch = sketch(on = XY) {
+  line1 = line(start = [var 0mm, var 0mm], end = [var 40mm, var 0mm])
+  line2 = line(start = [var 40mm, var 0mm], end = [var 40mm, var 40mm])
+  line3 = line(start = [var 40mm, var 40mm], end = [var 0mm, var 40mm])
+  line4 = line(start = [var 0mm, var 40mm], end = [var 0mm, var 0mm])
+  coincident([line1.end, line2.start])
+  coincident([line2.end, line3.start])
+  coincident([line3.end, line4.start])
+  coincident([line4.end, line1.start])
+  coincident([line1.start, ORIGIN])
+  horizontal(line1)
+  vertical(line2)
+  horizontal(line3)
+  vertical(line4)
+  distance([line1.start, line1.end]) == 40mm
+  distance([line2.start, line2.end]) == 40mm
+}
+baseRegion = region(segments = [baseSketch.line1, baseSketch.line2])
+hide(baseSketch)
+base = extrude(baseRegion, length = 10, tagEnd = $topCap)
+
+// Boss on the top face: merges into `base` by default.
+bossSketch = sketch(on = faceOf(base, face = topCap)) {
+  boss = circle(start = [var 28mm, var 20mm], center = [var 20mm, var 20mm])
+  radius(boss) == 8mm
+}
+bossRegion = region(segments = [bossSketch.boss])
+hide(bossSketch)
+withBoss = extrude(bossRegion, length = 6)
+
+// Sketch on a side wall (the face made by line1) and cut a pocket with a separate tool.
+pocketSketch = sketch(on = planeOf(base, face = baseRegion.tags.line1)) {
+  slot = circle(start = [var 3mm, var 5mm], center = [var 0mm, var 5mm])
+  radius(slot) == 3mm
+}
+pocketTool = extrude(region(segments = [pocketSketch.slot]), length = 40, symmetric = true)
+hide(pocketSketch)
+part = subtract(withBoss, tools = [pocketTool])

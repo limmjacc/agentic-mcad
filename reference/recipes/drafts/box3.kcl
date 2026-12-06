@@ -1,0 +1,40 @@
+@settings(defaultLengthUnit = mm, kclVersion = 3.0)
+
+length = 175
+width = 125
+height = 70
+wallThickness = 3
+
+baseProfile = sketch(on = XY) {
+  line1 = line(start = [var 0mm, var 0mm], end = [var 125mm, var 0mm])
+  line2 = line(start = [var 125mm, var 0mm], end = [var 125mm, var 175mm])
+  coincident([line1.end, line2.start])
+  line3 = line(start = [var 125mm, var 175mm], end = [var 0mm, var 175mm])
+  coincident([line2.end, line3.start])
+  line4 = line(start = [var 0mm, var 175mm], end = [var 0mm, var 0mm])
+  coincident([line3.end, line4.start])
+  coincident([line4.end, line1.start])
+
+  coincident([line1.start, ORIGIN])
+  horizontal(line1)
+  vertical(line2)
+  horizontal(line3)
+  vertical(line4)
+  distance([line1.start, line1.end]) == width
+  distance([line2.start, line2.end]) == length
+}
+
+baseRegion = region(segments = [baseProfile.line1, baseProfile.line2])
+baseBody = extrude(baseRegion, length = height, tagEnd = $openTop)
+  |> shell(faces = [openTop], thickness = wallThickness)
+  |> fillet(
+       radius = wallThickness * 4,
+       edges = [
+         { sideFaces = [baseRegion.tags.line1, baseRegion.tags.line2] },
+         { sideFaces = [baseRegion.tags.line2, baseRegion.tags.line3] },
+         { sideFaces = [baseRegion.tags.line3, baseRegion.tags.line4] },
+         { sideFaces = [baseRegion.tags.line4, baseRegion.tags.line1] }
+       ],
+     )
+
+hide(baseProfile)

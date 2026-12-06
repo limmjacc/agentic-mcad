@@ -1,0 +1,63 @@
+@settings(defaultLengthUnit = mm, kclVersion = 3.0)
+
+// Cantilever snap hook, side profile drawn on XZ, extruded across Y.
+beamLength = 20
+beamThickness = 2
+hookDepth = 1.5
+hookLength = 4
+clipWidth = 8
+baseHeight = 4
+
+hookProfile = sketch(on = XZ) {
+  base = line(start = [var 0mm, var 0mm], end = [var 2mm, var 0mm])
+  outerBeam = line(start = [var 2mm, var 0mm], end = [var 2mm, var 24mm])
+  catchFace = line(start = [var 2mm, var 24mm], end = [var 3.5mm, var 24mm])
+  leadIn = line(start = [var 3.5mm, var 24mm], end = [var 2mm, var 28mm])
+  hookTop = line(start = [var 2mm, var 28mm], end = [var 0mm, var 28mm])
+  innerBeam = line(start = [var 0mm, var 28mm], end = [var 0mm, var 0mm])
+  coincident([base.end, outerBeam.start])
+  coincident([outerBeam.end, catchFace.start])
+  coincident([catchFace.end, leadIn.start])
+  coincident([leadIn.end, hookTop.start])
+  coincident([hookTop.end, innerBeam.start])
+  coincident([innerBeam.end, base.start])
+  coincident([base.start, ORIGIN])
+  horizontal(base)
+  vertical(outerBeam)
+  horizontal(catchFace)
+  horizontal(hookTop)
+  vertical(innerBeam)
+  horizontalDistance([base.start, base.end]) == beamThickness
+  verticalDistance([outerBeam.start, outerBeam.end]) == beamLength + baseHeight
+  horizontalDistance([catchFace.start, catchFace.end]) == hookDepth
+  verticalDistance([leadIn.start, leadIn.end]) == hookLength
+  horizontalDistance([hookTop.end, hookTop.start]) == beamThickness
+}
+
+hookRegion = region(segments = [hookProfile.base, hookProfile.outerBeam])
+hide(hookProfile)
+hook = extrude(hookRegion, length = clipWidth, symmetric = true)
+
+// Root block the beam grows out of, with a fillet at the root to cut stress.
+rootSketch = sketch(on = XZ) {
+  a = line(start = [var -6mm, var 0mm], end = [var 0mm, var 0mm])
+  b = line(start = [var 0mm, var 0mm], end = [var 0mm, var 4mm])
+  c = line(start = [var 0mm, var 4mm], end = [var -6mm, var 4mm])
+  d = line(start = [var -6mm, var 4mm], end = [var -6mm, var 0mm])
+  coincident([a.end, b.start])
+  coincident([b.end, c.start])
+  coincident([c.end, d.start])
+  coincident([d.end, a.start])
+  coincident([a.end, ORIGIN])
+  horizontal(a)
+  vertical(b)
+  horizontal(c)
+  vertical(d)
+  horizontalDistance([a.start, a.end]) == 6mm
+  verticalDistance([b.start, b.end]) == baseHeight
+}
+rootRegion = region(segments = [rootSketch.a, rootSketch.b])
+hide(rootSketch)
+root = extrude(rootRegion, length = clipWidth, symmetric = true)
+
+clip = union([hook, root])

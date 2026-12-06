@@ -1,0 +1,53 @@
+@settings(defaultLengthUnit = mm, kclVersion = 3.0)
+
+plateLength = 60
+plateWidth = 30
+plateThickness = 6
+boltDiameter = 5
+holeSpacing = 40
+
+plateSketch = sketch(on = XY) {
+  bottom = line(start = [var -30mm, var -15mm], end = [var 30mm, var -15mm])
+  right = line(start = [var 30mm, var -15mm], end = [var 30mm, var 15mm])
+  top = line(start = [var 30mm, var 15mm], end = [var -30mm, var 15mm])
+  left = line(start = [var -30mm, var 15mm], end = [var -30mm, var -15mm])
+  coincident([bottom.end, right.start])
+  coincident([right.end, top.start])
+  coincident([top.end, left.start])
+  coincident([left.end, bottom.start])
+  horizontal(bottom)
+  vertical(right)
+  horizontal(top)
+  vertical(left)
+  horizontalDistance([bottom.start, bottom.end]) == plateLength
+  verticalDistance([right.start, right.end]) == plateWidth
+  horizontalDistance([ORIGIN, bottom.start]) == -plateLength / 2
+  verticalDistance([ORIGIN, bottom.start]) == -plateWidth / 2
+
+  // A circle inside the outline becomes a through hole when extruded.
+  centerHole = circle(start = [var 4mm, var 0mm], center = [var 0mm, var 0mm])
+  coincident([centerHole.center, ORIGIN])
+  radius(centerHole) == 4mm
+}
+
+plateRegion = region(segments = [plateSketch.bottom, plateSketch.right])
+hide(plateSketch)
+plateBody = extrude(plateRegion, length = plateThickness, tagEnd = $topFace)
+
+// Countersunk hole, then a counterbored hole, using the hole module.
+withCountersink = hole::hole(
+  plateBody,
+  face = topFace,
+  cutAt = [holeSpacing / 2, 0],
+  holeBottom = hole::flat(),
+  holeBody = hole::blind(depth = plateThickness, diameter = boltDiameter),
+  holeType = hole::countersink(angle = 90deg, diameter = boltDiameter * 2),
+)
+plate = hole::hole(
+  withCountersink,
+  face = topFace,
+  cutAt = [-holeSpacing / 2, 0],
+  holeBottom = hole::flat(),
+  holeBody = hole::blind(depth = plateThickness, diameter = boltDiameter),
+  holeType = hole::counterbore(diameter = 9, depth = 3),
+)

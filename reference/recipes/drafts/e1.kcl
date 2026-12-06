@@ -1,0 +1,6 @@
+@settings(defaultLengthUnit = mm, kclVersion = 3.0)
+s = sketch(on = XY) {
+  c = circle(start = [var 5mm, var 0mm], center = [var 0mm, var 0mm])
+}
+r = region(segments = [s.c])
+b = revolve(r, axis = Y, angle = 90)
