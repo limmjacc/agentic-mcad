@@ -1,2 +1,50 @@
 # agentic-mcad
-Using agentic workflow to design 3D parts.
+
+Using an agentic workflow to design 3D-printable parts in code.
+
+Every part here is written in [KCL](https://zoo.dev/docs/kcl-lang), the code-CAD language behind [Zoo Design Studio](https://zoo.dev/design-studio). An agent writes and edits the model, renders it, checks the result against real measurements, and exports print files. A human measures, prints, test-fits and reports back. Each loop is recorded in the project's README.
+
+![Phone tray render](projects/stationary-bike-phone-mount/renders/phone-tray-iso.png)
+
+## Projects
+
+| Project | What it is | Status |
+|---|---|---|
+| [stationary-bike-phone-mount](projects/stationary-bike-phone-mount) | Clip-on PETG phone tray for the U-shaped loop of a stationary bike, with a honeycomb face | Done. v2 printed and in daily use. |
+
+## Repository layout
+
+```
+agentic-mcad/
+  README.md                  this file
+  docs/
+    workflow.md              the design loop, tooling and conventions
+  reference/                 KCL language notes, stdlib glossary, tested recipes
+    recipes/                 runnable examples; drafts/ holds working files
+  projects/
+    <project-name>/          one folder per part
+      main.kcl               the model, all dimensions as named parameters
+      <extra>.kcl            test pieces or variants (for example a clip slice)
+      README.md              measurements, decisions, print notes, test results
+      exports/               STL files for printing
+      renders/               CLI snapshots
+      photos/                reference photos (location data removed)
+      project.toml           managed by Design Studio
+      thumbnail.png          managed by Design Studio
+```
+
+To open the projects in Design Studio, set its project directory to `projects/`. Design Studio lists every folder there that contains a `main.kcl`.
+
+## Toolchain
+
+- Zoo Design Studio 1.5.8 (KCL 3.0)
+- `zoo` CLI 0.2.214 from Homebrew: `brew install kittycad/kittycad/kittycad`, then `zoo auth login` once. Execution, snapshots and exports run through the Zoo API.
+
+See [docs/workflow.md](docs/workflow.md) for the commands and the loop.
+
+## Starting a new part
+
+1. Copy an existing project folder's layout into `projects/<new-name>/`.
+2. Put the measurements in the project README first, marked as measured or estimated.
+3. Start `main.kcl` with `@settings(defaultLengthUnit = mm, kclVersion = 3.0)` and keep every dimension as a named parameter at the top.
+4. Print a small test slice of any critical fit before printing the whole part.
