@@ -1,0 +1,8 @@
+title = "Stationary Bike Phone Mount"
+default_file = "main.kcl"
+
+[settings.meta]
+id = "4d76b95a-a7a1-410e-bb16-4a9394d8c1bd"
+
+[zookeeper."zoo.dev"]
+conversation_ids = [ "c04d7ff1-5f9f-44ee-b4dc-a9897d44d9ad" ]

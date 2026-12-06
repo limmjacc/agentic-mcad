@@ -1,0 +1,156 @@
+@settings(defaultLengthUnit = mm, kclVersion = 3.0)
+
+// Clip-on phone tray for the U-shaped centre loop of a stationary bike.
+// The tray lies flat in the plane of the loop (which tilts up away from the
+// rider), snaps onto the two straight legs, and has a lip at the low end so
+// the phone cannot slide off toward the rider.
+//
+// Model frame (the loop plane, not the floor):
+//   X across the bike, Y along the legs away from the rider, Z up off the loop.
+//   Leg tube centrelines at z = 0, x = +/- legCenter.
+//   Y = 0 is where the legs meet the crossbar.
+//
+// Print standing on the lip end (the y = trayFront face down on the bed).
+// Every feature is then a straight vertical extrusion: no supports, and the
+// clips flex within the layers instead of across them.
+// Material: black PETG.
+
+// ---- Bike measurements (photos/IMG_1258, IMG_1262, IMG_1263) ----
+legDia = 25 // straight part; the bends narrow to about 23
+legGapBase = 140 // inside gap between the straight legs, at the welds
+legGapInside = 137 // inside gap where the straight part meets the bend
+legStraight = 67 // straight length before the bend
+legCenter = (legGapInside + legDia) / 2 // 81, at the start of the bend
+loopInnerRadius = legGapInside / 2
+
+// ---- Phone: iPhone 15 Pro Max (159.9 x 76.7 x 8.25) in a slim case ----
+phoneLength = 163
+phoneThick = 11
+
+// ---- Clip ----
+trayFront = 8 // clears the 2 to 3 mm welds and the clamp tab
+clipClearance = 0.3 // 0.6 tested: good fit, slight play
+clipWall = 3.5
+clipGap = 21.5 // opening; the tube is 25, so 3.5 mm of snap
+clipLength = 30
+ri = (legDia + clipClearance) / 2
+ro = ri + clipWall
+gapHalfAngle = asin(clipGap / 2 / ri)
+// The legs taper inward from the welds, so place the clips on the leg
+// centreline measured at the middle of the clip.
+clipMidY = trayFront + clipLength / 2
+clipGapInside = legGapBase + (legGapInside - legGapBase) * clipMidY / legStraight
+clipCenter = (clipGapInside + legDia) / 2 // about 82
+
+// ---- Tray ----
+trayThick = 4
+trayBottom = legDia / 2 // rests on top of the tubes
+trayTop = trayBottom + trayThick
+trayHalfWidth = clipCenter + ro // also the radius of the rounded end
+
+// ---- Lip and cable slot ----
+lipThick = 4
+lipHeight = phoneThick // above the tray
+cableSlot = 24
+
+// ---- Honeycomb cutouts ----
+// Pointy ends face along Y (the print direction), so no hole needs bridging.
+hexR = 10 // corner radius; flat-to-flat is about 17.3
+hexWeb = 6 // wall between neighbouring hexes
+hexBorder = 8 // solid rim kept around the outline, lip and clips
+hexFlat = hexR * sqrt(3)
+hexPitchX = hexFlat + hexWeb
+hexPitchY = 1.5 * hexR + hexWeb * sqrt(3) / 2
+hexY0 = trayFront + lipThick + hexBorder + hexR
+
+// ---- Tray: outline follows the loop (straight legs, then a semicircle
+// concentric with the bend), extruded up from the top of the tubes ----
+trayStart = trayFront + lipThick / 2 // starts inside the lip, avoids coplanar faces
+traySketch = sketch(on = offsetPlane(XY, offset = trayBottom)) {
+  t1 = line(start = [-trayHalfWidth, trayStart], end = [trayHalfWidth, trayStart])
+  t2 = line(start = [trayHalfWidth, trayStart], end = [trayHalfWidth, legStraight])
+  t3 = arc(start = [trayHalfWidth, legStraight], end = [-trayHalfWidth, legStraight], center = [0mm, legStraight])
+  t4 = line(start = [-trayHalfWidth, legStraight], end = [-trayHalfWidth, trayStart])
+}
+hide(traySketch)
+trayPlate = extrude(region(segments = [traySketch.t1, traySketch.t2]), length = trayThick)
+
+// ---- Lip: straight wall across the low end ----
+lipHalfWidth = trayHalfWidth - 0.5
+lipSketch = sketch(on = offsetPlane(XY, offset = trayBottom + 0.5)) {
+  l1 = line(start = [-lipHalfWidth, trayFront], end = [lipHalfWidth, trayFront])
+  l2 = line(start = [lipHalfWidth, trayFront], end = [lipHalfWidth, trayFront + lipThick])
+  l3 = line(start = [lipHalfWidth, trayFront + lipThick], end = [-lipHalfWidth, trayFront + lipThick])
+  l4 = line(start = [-lipHalfWidth, trayFront + lipThick], end = [-lipHalfWidth, trayFront])
+}
+hide(lipSketch)
+lip = extrude(region(segments = [lipSketch.l1, lipSketch.l2]), length = trayTop + lipHeight - trayBottom - 0.5)
+
+// ---- C-clips (profile in XZ, open at the bottom) ----
+fn cClip(@cx) {
+  a0 = -90deg + gapHalfAngle
+  a1 = 270deg - gapHalfAngle
+  prof = sketch(on = XZ) {
+    outer = arc(start = [cx + ro * cos(a0), ro * sin(a0)], end = [cx + ro * cos(a1), ro * sin(a1)], center = [cx, 0mm])
+    leftEnd = line(start = [cx + ro * cos(a1), ro * sin(a1)], end = [cx + ri * cos(a1), ri * sin(a1)])
+    inner = arc(start = [cx + ri * cos(a0), ri * sin(a0)], end = [cx + ri * cos(a1), ri * sin(a1)], center = [cx, 0mm])
+    rightEnd = line(start = [cx + ri * cos(a0), ri * sin(a0)], end = [cx + ro * cos(a0), ro * sin(a0)])
+  }
+  hide(prof)
+  return extrude(region(segments = [prof.outer, prof.leftEnd]), length = clipLength, symmetric = true)
+    |> translate(y = trayFront + clipLength / 2)
+}
+clipL = cClip(-clipCenter)
+clipR = cClip(clipCenter)
+
+// ---- Cuts ----
+slotSketch = sketch(on = offsetPlane(XY, offset = trayTop)) {
+  k1 = line(start = [-cableSlot / 2, trayFront - 1], end = [cableSlot / 2, trayFront - 1])
+  k2 = line(start = [cableSlot / 2, trayFront - 1], end = [cableSlot / 2, trayFront + lipThick + 1])
+  k3 = line(start = [cableSlot / 2, trayFront + lipThick + 1], end = [-cableSlot / 2, trayFront + lipThick + 1])
+  k4 = line(start = [-cableSlot / 2, trayFront + lipThick + 1], end = [-cableSlot / 2, trayFront - 1])
+}
+hide(slotSketch)
+slotCut = extrude(region(segments = [slotSketch.k1, slotSketch.k2]), length = lipHeight + 1)
+
+fn hexCut(@c) {
+  hx = c[0]
+  hy = c[1]
+  prof = sketch(on = offsetPlane(XY, offset = trayBottom - 1)) {
+    e1 = line(start = [hx, hy - hexR], end = [hx + hexFlat / 2, hy - hexR / 2])
+    e2 = line(start = [hx + hexFlat / 2, hy - hexR / 2], end = [hx + hexFlat / 2, hy + hexR / 2])
+    e3 = line(start = [hx + hexFlat / 2, hy + hexR / 2], end = [hx, hy + hexR])
+    e4 = line(start = [hx, hy + hexR], end = [hx - hexFlat / 2, hy + hexR / 2])
+    e5 = line(start = [hx - hexFlat / 2, hy + hexR / 2], end = [hx - hexFlat / 2, hy - hexR / 2])
+    e6 = line(start = [hx - hexFlat / 2, hy - hexR / 2], end = [hx, hy - hexR])
+  }
+  hide(prof)
+  return extrude(region(segments = [prof.e1, prof.e2]), length = trayThick + 2)
+}
+
+// True if a hex centred at c stays inside the tray with a solid rim,
+// and clear of the lip and the clip pads.
+fn hexFits(@c) {
+  hx = c[0]
+  hy = c[1]
+  reach = hexR + hexBorder
+  inSides = abs(hx) + hexFlat / 2 + hexBorder <= trayHalfWidth
+  dx = hx
+  dy = hy - legStraight
+  inArc = hy <= legStraight | sqrt(dx * dx + dy * dy) + reach <= trayHalfWidth
+  overClip = abs(hx) + hexFlat / 2 + hexBorder > clipCenter - ro & hy - hexR - hexBorder < trayFront + clipLength
+  return inSides & inArc & !overClip
+}
+
+hexCenters = reduce([0..9], initial = [], f = fn(@j, accum) {
+  shift = if j / 2 == floor(j / 2) { 0 } else { hexPitchX / 2 }
+  return reduce([-5..5], initial = accum, f = fn(@i, accum) {
+    c = [i * hexPitchX + shift, hexY0 + j * hexPitchY]
+    return if hexFits(c) { push(accum, item = c) } else { accum }
+  })
+})
+hexCuts = map(hexCenters, f = hexCut)
+
+body = union([trayPlate, lip])
+tray = subtract(body, tools = concat([slotCut], items = hexCuts))
+mount = union([tray, clipL, clipR])

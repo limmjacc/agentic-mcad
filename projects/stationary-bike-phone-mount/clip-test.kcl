@@ -1,0 +1,40 @@
+@settings(defaultLengthUnit = mm, kclVersion = 3.0)
+
+// Clip fit test: a 10 mm slice of one C-clip with a small piece of tray.
+// Same clip numbers as main.kcl. Keep them in sync when tuning.
+// Print flat on the slice face (as it would print in the full tray).
+
+legDia = 25
+clipClearance = 0.3 // 0.6 tested: good fit, slight play
+clipWall = 3.5
+clipGap = 21.5
+sliceLength = 10
+trayThick = 4
+tabHalfWidth = 22
+
+ri = (legDia + clipClearance) / 2
+ro = ri + clipWall
+gapHalfAngle = asin(clipGap / 2 / ri)
+trayBottom = legDia / 2
+
+a0 = -90deg + gapHalfAngle
+a1 = 270deg - gapHalfAngle
+prof = sketch(on = XZ) {
+  outer = arc(start = [ro * cos(a0), ro * sin(a0)], end = [ro * cos(a1), ro * sin(a1)], center = [0mm, 0mm])
+  leftEnd = line(start = [ro * cos(a1), ro * sin(a1)], end = [ri * cos(a1), ri * sin(a1)])
+  inner = arc(start = [ri * cos(a0), ri * sin(a0)], end = [ri * cos(a1), ri * sin(a1)], center = [0mm, 0mm])
+  rightEnd = line(start = [ri * cos(a0), ri * sin(a0)], end = [ro * cos(a0), ro * sin(a0)])
+}
+hide(prof)
+clip = extrude(region(segments = [prof.outer, prof.leftEnd]), length = sliceLength, symmetric = true)
+
+tabSketch = sketch(on = XZ) {
+  b1 = line(start = [-tabHalfWidth, trayBottom], end = [tabHalfWidth, trayBottom])
+  b2 = line(start = [tabHalfWidth, trayBottom], end = [tabHalfWidth, trayBottom + trayThick])
+  b3 = line(start = [tabHalfWidth, trayBottom + trayThick], end = [-tabHalfWidth, trayBottom + trayThick])
+  b4 = line(start = [-tabHalfWidth, trayBottom + trayThick], end = [-tabHalfWidth, trayBottom])
+}
+hide(tabSketch)
+tab = extrude(region(segments = [tabSketch.b1, tabSketch.b2]), length = sliceLength + 2, symmetric = true)
+
+test = union([clip, tab])
