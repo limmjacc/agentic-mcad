@@ -1,6 +1,6 @@
 # agentic-mcad
 
-Using an agentic workflow to design 3D-printable parts in code.
+A collection of 3D-printable parts designed in code with an agentic workflow. Each part lives in its own folder under `projects/`.
 
 Every part here is written in [KCL](https://zoo.dev/docs/kcl-lang), the code-CAD language behind [Zoo Design Studio](https://zoo.dev/design-studio). An agent writes and edits the model, renders it, checks the result against real measurements, and exports print files. A human measures, prints, test-fits and reports back. Each loop is recorded in the project's README.
 
@@ -11,6 +11,7 @@ Every part here is written in [KCL](https://zoo.dev/docs/kcl-lang), the code-CAD
 | Project | What it is | Status |
 |---|---|---|
 | [stationary-bike-phone-mount](projects/stationary-bike-phone-mount) | Clip-on PETG phone tray for the U-shaped loop of a stationary bike, with a honeycomb face | Done. v2 printed and in daily use. |
+| [fume-extractor-mesh-clip](projects/fume-extractor-mesh-clip) | Snap-on hex mesh guard for the rectangular intake hood of a solder fume extractor | v1 modelled, not printed. |
 
 ## Repository layout
 
@@ -19,6 +20,7 @@ agentic-mcad/
   README.md                  this file
   docs/
     workflow.md              the design loop, tooling and conventions
+    lessons-learned.md       what has worked and what has not, across parts
   reference/                 KCL language notes, stdlib glossary, tested recipes
     recipes/                 runnable examples; drafts/ holds working files
   projects/
@@ -47,4 +49,5 @@ See [docs/workflow.md](docs/workflow.md) for the commands and the loop.
 1. Copy an existing project folder's layout into `projects/<new-name>/`.
 2. Put the measurements in the project README first, marked as measured or estimated.
 3. Start `main.kcl` with `@settings(defaultLengthUnit = mm, kclVersion = 3.0)` and keep every dimension as a named parameter at the top.
-4. Print a small test slice of any critical fit before printing the whole part.
+4. Read docs/lessons-learned.md, and add to it when the part is done.
+5. Print a small test slice of any critical fit before printing the whole part.
