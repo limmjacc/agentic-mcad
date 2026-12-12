@@ -1,0 +1,113 @@
+@settings(defaultLengthUnit = mm, kclVersion = 3.0)
+
+// Fume Extractor Mesh Clip
+//
+// A snap-on mesh guard for the rectangular intake hood of a solder fume
+// extractor. The hood mouth has a rolled, flared rim; just behind the rim the
+// outer wall steps in by about 2 mm. The guard is a flat hex-mesh plate with a
+// short skirt that slides over the rim, and a small inward bead at the skirt
+// tip that springs into that recess behind the rim.
+//
+// Model frame: plate face on XY at z = 0 (the side facing the user), skirt
+// grows toward +z (back toward the extractor). X along the long side.
+// Print plate-down: skirt walls are vertical, the bead is a short overhang.
+// Material: PETG (flexes for the snap, tolerates warm air).
+
+// ---- Hood mouth measurements (photos/IMG_1353 to IMG_1356) ----
+rimLength = 152.24 // outermost, across the flare
+rimWidth = 87.29
+rimRadius = 13.5 // corner radius at the outermost edge
+rimDepth = 3.5 // rim front to the start of the recess: ESTIMATE, measure
+recess = 2 // step inward behind the rim
+
+// ---- Fit ----
+fitClearance = 0.4 // per side, skirt inner wall to rim
+beadDepth = 1.0 // how far the bead reaches into the 2 mm recess
+beadHeight = 1.2
+
+// ---- Guard ----
+plateThick = 2
+skirtWall = 1.6
+skirtHeight = rimDepth + beadHeight // plate back face to skirt tip
+
+// Derived outlines (half sizes)
+inHalfL = rimLength / 2 + fitClearance
+inHalfW = rimWidth / 2 + fitClearance
+inR = rimRadius + fitClearance
+outHalfL = inHalfL + skirtWall
+outHalfW = inHalfW + skirtWall
+outR = inR + skirtWall
+
+// ---- Mesh: hex holes, pointy ends along Y ----
+hexR = 3 // corner radius; holes 5.2 flat-to-flat, about 66% open area
+hexWeb = 1.2
+hexBorder = 2.5 // solid band inside the skirt
+hexFlat = hexR * sqrt(3)
+hexPitchX = hexFlat + hexWeb
+hexPitchY = 1.5 * hexR + hexWeb * sqrt(3) / 2
+
+// Rounded rectangle centred on the origin, as an extruded solid from z0.
+fn roundedBlock(@hl, hw, r, z0, h) {
+  s = sketch(on = offsetPlane(XY, offset = z0)) {
+    bottom = line(start = [-hl + r, -hw], end = [hl - r, -hw])
+    br = arc(start = [hl - r, -hw], end = [hl, -hw + r], center = [hl - r, -hw + r])
+    right = line(start = [hl, -hw + r], end = [hl, hw - r])
+    tr = arc(start = [hl, hw - r], end = [hl - r, hw], center = [hl - r, hw - r])
+    top = line(start = [hl - r, hw], end = [-hl + r, hw])
+    tl = arc(start = [-hl + r, hw], end = [-hl, hw - r], center = [-hl + r, hw - r])
+    left = line(start = [-hl, hw - r], end = [-hl, -hw + r])
+    bl = arc(start = [-hl, -hw + r], end = [-hl + r, -hw], center = [-hl + r, -hw + r])
+  }
+  hide(s)
+  return extrude(region(segments = [s.bottom, s.br]), length = h)
+}
+
+// Plate plus skirt as one block, then hollow out the rim pocket.
+outerBody = roundedBlock(outHalfL, hw = outHalfW, r = outR, z0 = 0, h = plateThick + skirtHeight)
+// Full-size pocket for the rim, then a narrower opening at the skirt tip.
+// The step between them is the bead that springs into the recess.
+pocket = roundedBlock(inHalfL, hw = inHalfW, r = inR, z0 = plateThick, h = rimDepth)
+beadHole = roundedBlock(inHalfL - beadDepth, hw = inHalfW - beadDepth, r = inR - beadDepth, z0 = plateThick + rimDepth - 0.5, h = beadHeight + 1.5)
+
+// True if a hex at c sits inside the mesh area (inner outline less border),
+// with the rounded corners respected.
+meshHalfL = inHalfL - hexBorder
+meshHalfW = inHalfW - hexBorder
+meshR = inR - hexBorder
+fn hexFits(@c) {
+  ax = abs(c[0]) + hexFlat / 2
+  ay = abs(c[1]) + hexR
+  inBox = ax <= meshHalfL & ay <= meshHalfW
+  cx = meshHalfL - meshR
+  cy = meshHalfW - meshR
+  dx = abs(c[0]) - cx
+  dy = abs(c[1]) - cy
+  inCorner = dx <= 0 | dy <= 0 | sqrt(dx * dx + dy * dy) + hexR <= meshR
+  return inBox & inCorner
+}
+
+fn hexCut(@c) {
+  hx = c[0]
+  hy = c[1]
+  prof = sketch(on = offsetPlane(XY, offset = -1)) {
+    e1 = line(start = [hx, hy - hexR], end = [hx + hexFlat / 2, hy - hexR / 2])
+    e2 = line(start = [hx + hexFlat / 2, hy - hexR / 2], end = [hx + hexFlat / 2, hy + hexR / 2])
+    e3 = line(start = [hx + hexFlat / 2, hy + hexR / 2], end = [hx, hy + hexR])
+    e4 = line(start = [hx, hy + hexR], end = [hx - hexFlat / 2, hy + hexR / 2])
+    e5 = line(start = [hx - hexFlat / 2, hy + hexR / 2], end = [hx - hexFlat / 2, hy - hexR / 2])
+    e6 = line(start = [hx - hexFlat / 2, hy - hexR / 2], end = [hx, hy - hexR])
+  }
+  hide(prof)
+  return extrude(region(segments = [prof.e1, prof.e2]), length = plateThick + 2)
+}
+
+hexCenters = reduce([-9..9], initial = [], f = fn(@j, accum) {
+  shift = if j / 2 == floor(j / 2) { 0 } else { hexPitchX / 2 }
+  return reduce([-15..15], initial = accum, f = fn(@i, accum) {
+    c = [i * hexPitchX + shift, j * hexPitchY]
+    return if hexFits(c) { push(accum, item = c) } else { accum }
+  })
+})
+hexCuts = map(hexCenters, f = hexCut)
+
+guard = subtract(outerBody, tools = concat([pocket, beadHole], items = hexCuts))
