@@ -17,18 +17,19 @@
 rimLength = 152.24 // outermost, across the flare
 rimWidth = 87.29
 rimRadius = 12.8 // corner radius at the outermost edge
-rimDepth = 3.5 // rim front to the start of the recess: ESTIMATE, measure
-recess = 2 // step inward behind the rim
+rimDepth = 2.0 // rim height, front face to where the wall steps in (calipers)
+recess = 2.5 // rim thickness: how far the wall steps in behind it (calipers)
 
 // ---- Fit ----
 fitClearance = 0.4 // per side, skirt inner wall to rim
-beadDepth = 1.0 // how far the bead reaches into the 2 mm recess
+depthClearance = 0.2 // rim height to bead, so the bead clears the rim
+beadDepth = 1.2 // about half the 2.5 mm recess
 beadHeight = 1.2
 
 // ---- Guard ----
 plateThick = 2
 skirtWall = 1.6
-skirtHeight = rimDepth + beadHeight // plate back face to skirt tip
+skirtHeight = rimDepth + depthClearance + beadHeight // plate back face to skirt tip
 
 // Derived outlines (half sizes)
 inHalfL = rimLength / 2 + fitClearance
@@ -66,8 +67,8 @@ fn roundedBlock(@hl, hw, r, z0, h) {
 outerBody = roundedBlock(outHalfL, hw = outHalfW, r = outR, z0 = 0, h = plateThick + skirtHeight)
 // Full-size pocket for the rim, then a narrower opening at the skirt tip.
 // The step between them is the bead that springs into the recess.
-pocket = roundedBlock(inHalfL, hw = inHalfW, r = inR, z0 = plateThick, h = rimDepth)
-beadHole = roundedBlock(inHalfL - beadDepth, hw = inHalfW - beadDepth, r = inR - beadDepth, z0 = plateThick + rimDepth - 0.5, h = beadHeight + 1.5)
+pocket = roundedBlock(inHalfL, hw = inHalfW, r = inR, z0 = plateThick, h = rimDepth + depthClearance)
+beadHole = roundedBlock(inHalfL - beadDepth, hw = inHalfW - beadDepth, r = inR - beadDepth, z0 = plateThick + rimDepth + depthClearance - 0.5, h = beadHeight + 1.5)
 
 // True if a hex at c sits inside the mesh area (inner outline less border),
 // with the rounded corners respected.
