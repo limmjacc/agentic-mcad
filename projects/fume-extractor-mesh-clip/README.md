@@ -14,7 +14,7 @@ The hood mouth has a rolled rim that flares out. Just behind the rim, the outer 
 |---|---|---|
 | Rim outer length | 152.24 mm | measured (calipers, "ish") |
 | Rim outer width | 87.29 mm | measured (calipers, "ish") |
-| Rim corner radius | 13.5 mm | measured, approximate |
+| Rim corner radius | 12.8 mm | measured, approximate (first read 13.5) |
 | Step in behind the rim | 2 mm | measured, approximate |
 | Rim depth (front of rim to the start of the step) | 3.5 mm | **estimate, needs measuring** |
 

@@ -16,7 +16,7 @@
 // ---- Hood mouth measurements (photos/IMG_1353 to IMG_1356) ----
 rimLength = 152.24 // outermost, across the flare
 rimWidth = 87.29
-rimRadius = 13.5 // corner radius at the outermost edge
+rimRadius = 12.8 // corner radius at the outermost edge
 rimDepth = 3.5 // rim front to the start of the recess: ESTIMATE, measure
 recess = 2 // step inward behind the rim
 
