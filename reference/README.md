@@ -14,7 +14,6 @@ A local reference for KCL, the code language behind Zoo Design Studio.
 | `kcl-stdlib.md` | Glossary of the standard library grouped by category, with signatures, a one-line meaning and short examples. |
 | `kcl-patterns.md` | Worked recipes (shelled box, filleted bracket, holes, snap-fit hook, revolve, patterns, sketch on face), plus gotchas and common errors. Every recipe has been executed. |
 | `recipes/01-07*.kcl` | Runnable source for each recipe in `kcl-patterns.md`. |
-| `recipes/drafts/` | Working drafts and test renders from building the recipes. |
 | `main.kcl` | A stub Design Studio created when this folder was opened as a project. Not part of the reference. |
 
 ## The one thing to know

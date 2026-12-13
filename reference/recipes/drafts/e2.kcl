@@ -1,3 +1,0 @@
-@settings(defaultLengthUnit = mm, kclVersion = 3.0)
-w = 10
-w = 12

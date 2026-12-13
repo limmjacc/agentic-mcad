@@ -23,7 +23,7 @@ agentic-mcad/
     lessons-learned.md       what has worked and what has not, across parts
     python-pipeline.md       building, exporting and checking parts with tools/cadpy
   reference/                 KCL language notes, stdlib glossary, tested recipes
-    recipes/                 runnable examples; drafts/ holds working files
+    recipes/                 runnable examples
   tools/
     cadpy/                   Python helpers: 2.5D geometry, STL export, previews
     requirements.txt
