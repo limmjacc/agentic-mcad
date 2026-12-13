@@ -68,3 +68,40 @@ def overlay_trace(image_path, outlines, out_png, crop=None):
     plt.savefig(out_png, bbox_inches="tight")
     plt.close()
     return out_png
+
+
+def render_view(stl_path, out_png, view="iso", size_px=1200, color=(0.42, 0.45, 0.5)):
+    """Shaded 3D render of an STL with matplotlib (no CAD engine).
+
+    view: "iso", "front" (from -Y), "top" (from +Z), "bottom" (from -Z), or
+    "right" (from +X).
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+    tris = read_stl(stl_path).astype(float)
+    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    elev, azim = {"iso": (28, -55), "front": (0, -90), "top": (90, -90), "bottom": (-90, -90), "right": (0, 0)}[view]
+    light = np.array([0.4, -0.6, 0.9])
+    light /= np.linalg.norm(light)
+    shade = 0.35 + 0.65 * np.clip(np.abs(n @ light), 0, 1)
+    faces = np.clip(np.outer(shade, color), 0, 1)
+
+    fig = plt.figure(figsize=(size_px / 150, size_px / 150), dpi=150)
+    ax = fig.add_subplot(projection="3d")
+    ax.add_collection3d(Poly3DCollection(tris, facecolors=faces, edgecolors="none"))
+    lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)
+    c, r = (lo + hi) / 2, (hi - lo).max() / 2
+    ax.set_xlim(c[0] - r, c[0] + r)
+    ax.set_ylim(c[1] - r, c[1] + r)
+    ax.set_zlim(c[2] - r, c[2] + r)
+    ax.set_box_aspect((1, 1, 1))
+    ax.view_init(elev=elev, azim=azim)
+    ax.set_axis_off()
+    fig.savefig(out_png, bbox_inches="tight", pad_inches=0.05)
+    plt.close(fig)
+    return out_png

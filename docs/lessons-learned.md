@@ -1,24 +1,21 @@
 # Lessons learned
 
-A running log of what has worked and what has not, across all parts. Add to it as each part goes through the loop. KCL language gotchas also live in [workflow.md](workflow.md#kcl-gotchas-found-so-far).
+A running log of what has worked and what has not, across all parts. Add to it as each part goes through the loop. build123d patterns and gotchas also live in [reference/build123d-notes.md](../reference/build123d-notes.md).
 
 ## Modelling
 
 **Works**
-- Keep every dimension as a named parameter at the top of `main.kcl`, grouped by measurements, fit, and design.
-- A small helper function that returns a rounded-rectangle solid (fixed coordinates, no constraint solver) is quick and reliable for plates, pockets and skirts.
-- Build snap features by subtracting stepped pockets from one solid. For the mesh clip, a full-size pocket plus a slightly smaller opening at the skirt tip makes the bead with no union at all.
-- Cut patterns (hex mesh) by generating centres with `reduce`, filtering them with a `fits` function that respects rounded corners, then `map` to cutter solids and one `subtract`.
-- `loft` between two rounded-rectangle regions works well for 45 deg chamfers on inside walls.
-
-- Trace logos in image pixels and convert with a small `P(px, py)` function. Solve arc centres and radii so each arc meets the next segment tangentially, then check by overlaying the outline on the image (matplotlib) before modelling.
-- Draw a letter as one closed outline (lines and arcs) instead of unioning stems, discs and arches. Overlapping pieces broke later subtracts.
+- Keep every dimension as a named parameter at the top of `part.py`, grouped by measurements, fit, and design.
+- Build flat parts as 2D faces with all their holes, then extrude. Subtracting hundreds of hexes from a 2D face is fast; doing it in 3D is slow.
+- Build snap features from slabs: a plain skirt ring up to the catch, then a lofted 45 deg slope, then a straight land.
+- Cut patterns (hex mesh) by generating centres on a staggered grid and filtering them with a `fits` function that respects rounded corners and keep-out zones.
+- Trace logos in image pixels and convert with a small `px(x, y)` function. Solve arc centres and radii so each arc meets the next segment tangentially, then check by overlaying the outline on the image before modelling.
+- Draw a letter as one closed outline of lines and arcs, not a union of stems, discs and arches.
 - Anything seen from the front face of a part printed face-down must be mirrored in X in the model.
 
 **Doesn't work**
-- Unioning a ring that shares a face with a pocket wall: "The Zoo engine cannot handle this 3D union yet". Avoid the union, or overlap the bodies.
-- Subtracting several cutters fails ("cannot handle this 3D subtraction yet") when they meet exactly along an edge, such as a loft whose end outline matches a pocket's outline. Make each cutter run 0.2 to 0.3 mm past the others so they overlap instead of touching.
-- `zoo kcl bounding-box` reported a box much bigger than the part (187 x 110 mm for a 156 x 91 mm part), probably because it counts hidden sketches or tool bodies. Check the real size from the exported STL instead.
+- A wire of lines and arcs where an arc misses its neighbour's end point by a few thousandths (from a rounded radius): "Edges are disconnected". Pin arcs to the exact end points.
+- A custom plane with the wrong `z_dir`: local y comes out as -Z and the profile is upside down. Check the mapping (local y = z_dir x x_dir).
 
 ## Fit and printing
 
@@ -30,16 +27,22 @@ A running log of what has worked and what has not, across all parts. Add to it a
 
 ## Mesh and airflow
 
-- Logo stencils through a mesh plate: closed shapes (like a frame ring) need tabs, or the centre falls out. 2 mm tabs at mid-sides work.
-
 - Hex holes about 5 mm across flats with 1.2 mm webs give about 66% open area. That stops small parts while keeping airflow. Open area is roughly (hole / (hole + web)) squared, so thin webs matter more than hole size.
 - Keep webs at least 3 extrusion lines (1.2 mm at a 0.4 mm nozzle). Thinner webs print ragged.
+- Logo stencils through a mesh plate: closed shapes (like a frame ring) need tabs, or the centre falls out. 2 mm tabs at mid-sides work.
 
 ## Workflow
 
-- The Zoo API is metered. When credits run out, every run, snapshot and export fails. The Python pipeline (`tools/cadpy`) rebuilds 2.5D parts locally, and its STL and face render came out crisp enough to print from directly.
-- Doing the booleans in 2D (manifold3d CrossSection) and only then extruding avoids every coincident-face error the engine raised in 3D.
-
-- Check critical profiles by slicing the exported STL (a short numpy script) rather than trusting the render alone.
-- Look at every render. The CLI snapshot is the quickest check that the geometry is what was intended.
+- Check critical profiles numerically (`slice_profile`) rather than trusting a render alone.
+- Look at every render. The face image (`render_face`) is the clearest view of meshes and stencils.
+- When porting or refactoring, prove the new version matches the old: same size, near-equal volume, and every old mesh vertex on the new surface (`surface_deviation`).
 - HEIC photos are git-ignored. Commit JPEG copies re-saved without metadata, so no location data gets in.
+
+## History: the Zoo Design Studio era
+
+Both parts were first modelled in KCL with Zoo Design Studio and its CLI, then moved to build123d on 2026-12-12. Why:
+
+- The Zoo API is metered. When the credits ran out, every run, render and export failed mid-design.
+- The engine refused booleans where faces or edges coincided ("cannot handle this 3D union/subtraction yet"), so models needed 0.2 to 0.5 mm overlap workarounds. build123d handles these cases.
+- `zoo kcl bounding-box` overstated part size (187 x 110 mm for a 156 x 91 mm part).
+- The port was verified against Zoo's own exports: identical sizes and every Zoo vertex within 0.0001 mm of the build123d surface (see [pipeline.md](pipeline.md)).

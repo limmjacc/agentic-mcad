@@ -5,58 +5,45 @@ How parts in this repo get designed, checked and printed.
 ## The loop
 
 1. **Measure.** Photograph the thing the part attaches to and measure it with calipers. Record every number in the project README and say whether it was measured or estimated.
-2. **Model.** Write `main.kcl` with every dimension as a named parameter, so a fit change is a one-line edit. Derive positions from measurements rather than typing coordinates.
-3. **Check.** Run the model with the CLI, render it from several angles and look at the renders. Check the volume (material and print time) and the bounding box (bed fit).
+2. **Model.** Write `part.py` with every dimension as a named parameter, so a fit change is a one-line edit. Derive positions from measurements rather than typing coordinates.
+3. **Build and check.** Run the script. Read the printed size and volume, look at the renders, and slice any critical profile (snap beads, chamfers) to check it numerically. See [pipeline.md](pipeline.md).
 4. **Test-fit cheaply.** For any snap, clip or press fit, export a thin slice of just that feature and print it first. Change clearance in small steps (for example 0.6 mm, then 0.3 mm) and record each result.
-5. **Print and report.** Print the full part, test-fit it, and record what happened, including failures, in the project's print history table.
-6. **Iterate.** Change parameters, not geometry by hand, and re-export.
+5. **Print and report.** Print the full part, test-fit it, and record what happened, including failures, in the project's test log.
+6. **Iterate.** Change parameters, not geometry by hand, and rebuild.
 
-## CLI commands
+## Commands
 
-Run these from the project folder.
-
-```sh
-# Execute and measure
-zoo kcl volume --output-unit cm3 main.kcl
-zoo kcl bounding-box --output-unit mm main.kcl    # loose on curved parts
-
-# Render (angles: iso, front, top, right-side, four-ways)
-zoo kcl snapshot main.kcl renders/<name>-iso.png --angle iso
-
-# Export (writes exports/output.stl; rename it)
-zoo kcl export --output-format stl main.kcl exports && mv exports/output.stl exports/<name>.stl
-
-# More detail on an error
-zoo kcl -d <command> ...
-```
-
-## Python pipeline
-
-For flat, extruded parts, `tools/cadpy` builds the STL locally, renders the front face and slices wall profiles, with no engine or credits needed. See [python-pipeline.md](python-pipeline.md).
+From the repo root:
 
 ```sh
-.venv/bin/python projects/<project>/build.py
+# Build a part: exports STL + STEP and renders
+.venv/bin/python projects/<project>/part.py
+
+# Compare two STLs (size, volume, volume of the difference)
+.venv/bin/python -c "import sys; sys.path.insert(0, 'tools'); from cadpy.export import compare; print(compare('a.stl', 'b.stl'))"
 ```
+
+## Working with a coding agent
+
+The repo is set up so an agent can do the whole modelling loop on its own:
+
+- Everything is plain Python files and command-line runs, with no GUI and no network.
+- Each `part.py` prints size, volume and solid count, which the agent can check against the measurements.
+- Renders and face images are PNGs the agent can look at.
+- `slice_profile`, `compare` and `surface_deviation` in `tools/cadpy` give numbers rather than pictures, for fits that matter.
+- The human's job is measuring, photos, printing and reporting the fit.
 
 ## Conventions
 
-- Units are millimetres. Every model starts with `@settings(defaultLengthUnit = mm, kclVersion = 3.0)`.
-- Name the model frame in a comment at the top of `main.kcl` (which axis is which).
-- Keep renders and exports in sync with the committed `main.kcl`.
+- Units are millimetres.
+- Name the model frame in the docstring at the top of `part.py` (which axis is which, which face prints on the bed).
+- Keep renders and exports in sync with the committed `part.py`: rebuild before committing.
+- Commit STEP alongside STL, so any part can be opened in other CAD tools.
 - Photos are converted to JPEG with location and camera metadata removed before committing.
-
-## KCL gotchas found so far
-
-The full list is in [reference/kcl-patterns.md](../reference/kcl-patterns.md). The ones that cost the most time:
-
-- The engine cannot union solids whose faces are coplanar and touching ("cannot handle this 3D union yet"). Overlap or embed them by 0.5 to 2 mm.
-- Boolean operators are `&`, `|` and `!`, not `and`, `or` and `not`.
-- A `reduce` callback's accumulator parameter must be named `accum`.
-- Variables must be defined before they are used.
-- Plane mappings: `YZ` maps sketch (u, v) to (y, z); `XZ` maps to (x, z).
 
 ## Printing notes
 
 - Prefer orientations where every feature is a vertical extrusion, so no supports are needed and flexing parts flex within layers.
 - Tall, narrow parts need a brim (5 to 8 mm).
 - Thin webs fail mid-print. On the phone tray, 3 mm honeycomb webs failed; 6 mm webs with an 8 mm rim printed cleanly.
+- Flat inward ledges string. Give overhanging snap beads a 45 deg underside.

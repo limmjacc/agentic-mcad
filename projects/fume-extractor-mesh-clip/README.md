@@ -34,15 +34,17 @@ Overall part: 156.24 x 91.29 x 5.8 mm (checked from the exported STL).
 
 ## Emblem
 
-A 30 mm logo badge sits in the middle of the mesh. The frame, the n and the dot are cut right through the plate as a stencil, so the badge still passes air. Four 2 mm tabs bridge the frame so the centre island stays attached. The n is traced from a 900 px logo image (points in pixels, converted in `main.kcl`), including the left stem rising above the arch and the notch where the arch leaves it. The logo is mirrored in the model because the front face prints on the bed.
+A 30 mm logo badge sits in the middle of the mesh. The frame, the n and the dot are cut right through the plate as a stencil, so the badge still passes air. Four 2 mm tabs bridge the frame so the centre island stays attached. The n is traced from a 900 px logo image (points in pixels, converted in `part.py`), including the left stem rising above the arch and the notch where the arch leaves it. The logo is mirrored in the model because the front face prints on the bed.
 
-## Python build
+## Files and building
 
-`build.py` builds the same part with the repo's Python pipeline (`tools/cadpy`, see [docs/python-pipeline.md](../../docs/python-pipeline.md)), writes `exports/mesh-guard.stl` and renders `renders/mesh-guard-front.png`. `main.kcl` is still the source of truth; keep the parameters in `build.py` in sync. The only difference is that the 45 deg bead slope is built from 0.1 mm steps.
+`part.py` is the model, with every dimension as a named parameter. From the repo root:
 
+```sh
+.venv/bin/python projects/fume-extractor-mesh-clip/part.py
 ```
-.venv/bin/python projects/fume-extractor-mesh-clip/build.py
-```
+
+It writes `exports/mesh-guard.stl` and `.step`, and renders `renders/mesh-guard-front.png` (the face as it prints) and `renders/mesh-guard-iso.png`. Set `EMBLEM = False` for the plain mesh without the logo.
 
 ## Printing
 
@@ -57,4 +59,4 @@ A 30 mm logo badge sits in the middle of the mesh. The frame, the n and the dot 
 |---|---|
 | v1 | Fit spot on: slid over the rim, snapped on and held securely. The flat 1.2 mm bead ledge strung where it overhangs and needed trimming. |
 | v2 | Bead underside changed to a 45 deg slope; fit dimensions unchanged. |
-| v3 | Logo stencil with tabs in the centre of the mesh. STL from `build.py`; the KCL version has not been run through the Zoo engine yet (no API credits). Not printed yet. |
+| v3 | Logo stencil with tabs in the centre of the mesh. Ported from KCL to build123d; the port matches the Zoo v2 export apart from removing a 0.3 mm engine-workaround groove. Not printed yet. |

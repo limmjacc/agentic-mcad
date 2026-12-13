@@ -1,6 +1,9 @@
-"""cadpy: local geometry, export and preview helpers for 2.5D printable parts.
+"""cadpy: shared helpers for the parts in this repo.
 
-A stand-in and companion for the Zoo engine. See docs/python-pipeline.md.
+export: STL and STEP export of build123d parts, mesh comparison.
+preview: renders, face images, cross-sections, trace overlays.
+geometry: fast 2.5D profiles on manifold3d, for quick experiments.
+See docs/pipeline.md.
 """
 from .geometry import (
     arc_points,
@@ -13,5 +16,6 @@ from .geometry import (
     polygon,
     rounded_rect,
 )
-from .preview import overlay_trace, render_face, slice_profile
+from .preview import overlay_trace, render_face, render_view, slice_profile
 from .stl import read_stl, size, write_stl
+from .export import compare, export_part, surface_deviation
