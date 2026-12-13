@@ -1,8 +1,0 @@
-title = "Fume Extractor Mesh Clip"
-default_file = "main.kcl"
-
-[settings.meta]
-id = "fc0f05dc-8017-47f7-972f-88b44cb01659"
-
-[zookeeper."zoo.dev"]
-conversation_ids = [ "ed3b4e41-d792-480b-82d0-45ce605dffb6" ]
