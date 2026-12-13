@@ -30,6 +30,14 @@ zoo kcl export --output-format stl main.kcl exports && mv exports/output.stl exp
 zoo kcl -d <command> ...
 ```
 
+## Python pipeline
+
+For flat, extruded parts, `tools/cadpy` builds the STL locally, renders the front face and slices wall profiles, with no engine or credits needed. See [python-pipeline.md](python-pipeline.md).
+
+```sh
+.venv/bin/python projects/<project>/build.py
+```
+
 ## Conventions
 
 - Units are millimetres. Every model starts with `@settings(defaultLengthUnit = mm, kclVersion = 3.0)`.
