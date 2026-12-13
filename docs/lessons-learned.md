@@ -37,7 +37,8 @@ A running log of what has worked and what has not, across all parts. Add to it a
 
 ## Workflow
 
-- The Zoo API is metered. When credits run out, every run, snapshot and export fails. A manifold3d script that rebuilds the same extrusions is a workable stand-in for 2.5D parts.
+- The Zoo API is metered. When credits run out, every run, snapshot and export fails. The Python pipeline (`tools/cadpy`) rebuilds 2.5D parts locally, and its STL and face render came out crisp enough to print from directly.
+- Doing the booleans in 2D (manifold3d CrossSection) and only then extruding avoids every coincident-face error the engine raised in 3D.
 
 - Check critical profiles by slicing the exported STL (a short numpy script) rather than trusting the render alone.
 - Look at every render. The CLI snapshot is the quickest check that the geometry is what was intended.
