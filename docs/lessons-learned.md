@@ -11,6 +11,10 @@ A running log of what has worked and what has not, across all parts. Add to it a
 - Cut patterns (hex mesh) by generating centres with `reduce`, filtering them with a `fits` function that respects rounded corners, then `map` to cutter solids and one `subtract`.
 - `loft` between two rounded-rectangle regions works well for 45 deg chamfers on inside walls.
 
+- Trace logos in image pixels and convert with a small `P(px, py)` function. Solve arc centres and radii so each arc meets the next segment tangentially, then check by overlaying the outline on the image (matplotlib) before modelling.
+- Draw a letter as one closed outline (lines and arcs) instead of unioning stems, discs and arches. Overlapping pieces broke later subtracts.
+- Anything seen from the front face of a part printed face-down must be mirrored in X in the model.
+
 **Doesn't work**
 - Unioning a ring that shares a face with a pocket wall: "The Zoo engine cannot handle this 3D union yet". Avoid the union, or overlap the bodies.
 - Subtracting several cutters fails ("cannot handle this 3D subtraction yet") when they meet exactly along an edge, such as a loft whose end outline matches a pocket's outline. Make each cutter run 0.2 to 0.3 mm past the others so they overlap instead of touching.
@@ -26,10 +30,14 @@ A running log of what has worked and what has not, across all parts. Add to it a
 
 ## Mesh and airflow
 
+- Logo stencils through a mesh plate: closed shapes (like a frame ring) need tabs, or the centre falls out. 2 mm tabs at mid-sides work.
+
 - Hex holes about 5 mm across flats with 1.2 mm webs give about 66% open area. That stops small parts while keeping airflow. Open area is roughly (hole / (hole + web)) squared, so thin webs matter more than hole size.
 - Keep webs at least 3 extrusion lines (1.2 mm at a 0.4 mm nozzle). Thinner webs print ragged.
 
 ## Workflow
+
+- The Zoo API is metered. When credits run out, every run, snapshot and export fails. A manifold3d script that rebuilds the same extrusions is a workable stand-in for 2.5D parts.
 
 - Check critical profiles by slicing the exported STL (a short numpy script) rather than trusting the render alone.
 - Look at every render. The CLI snapshot is the quickest check that the geometry is what was intended.

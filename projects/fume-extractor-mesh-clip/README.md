@@ -2,7 +2,7 @@
 
 A snap-on mesh guard for the rectangular intake hood of a bench solder fume extractor. It keeps loose wire offcuts, solder blobs and small parts from getting sucked in, while letting fumes through.
 
-![Mesh guard render](renders/mesh-guard-iso.png)
+![Mesh guard, front face](renders/mesh-guard-front.png)
 
 ## How it fits
 
@@ -32,6 +32,18 @@ Photos are in `photos/` (location data removed).
 
 Overall part: 156.24 x 91.29 x 5.8 mm (checked from the exported STL).
 
+## Emblem
+
+A 30 mm logo badge sits in the middle of the mesh. The frame, the n and the dot are cut right through the plate as a stencil, so the badge still passes air. Four 2 mm tabs bridge the frame so the centre island stays attached. The n is traced from a 900 px logo image (points in pixels, converted in `main.kcl`), including the left stem rising above the arch and the notch where the arch leaves it. The logo is mirrored in the model because the front face prints on the bed.
+
+## Local export
+
+`local_export.py` rebuilds the same part with manifold3d (`pip install manifold3d numpy`) and writes `exports/mesh-guard.stl`. It exists because the Zoo API ran out of credits mid-design. `main.kcl` is still the source of truth; keep the parameters in the script in sync. The only difference is that the 45 deg bead slope is built from 0.1 mm steps.
+
+```
+python local_export.py exports/mesh-guard.stl
+```
+
 ## Printing
 
 - PETG, plate face down, no supports. The bead's underside is a 45 deg slope, so it needs no support.
@@ -44,4 +56,5 @@ Overall part: 156.24 x 91.29 x 5.8 mm (checked from the exported STL).
 | Version | Result |
 |---|---|
 | v1 | Fit spot on: slid over the rim, snapped on and held securely. The flat 1.2 mm bead ledge strung where it overhangs and needed trimming. |
-| v2 | Bead underside changed to a 45 deg slope; fit dimensions unchanged. Not printed yet. |
+| v2 | Bead underside changed to a 45 deg slope; fit dimensions unchanged. |
+| v3 | Logo stencil with tabs in the centre of the mesh. STL from `local_export.py`; the KCL version has not been run through the Zoo engine yet (no API credits). Not printed yet. |
