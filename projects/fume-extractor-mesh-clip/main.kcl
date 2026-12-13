@@ -24,7 +24,11 @@ recess = 2.5 // rim thickness: how far the wall steps in behind it (calipers)
 fitClearance = 0.4 // per side, skirt inner wall to rim
 depthClearance = 0.2 // rim height to bead, so the bead clears the rim
 beadDepth = 1.2 // about half the 2.5 mm recess
-beadHeight = 1.2
+// The bead's catch face slopes at 45 deg so it prints without support
+// (a flat 1.2 mm ledge strung on v1). Above the slope, a short straight land.
+beadLand = 0.4
+slopeLead = 0.3 // the slope cutter runs this far past both ends (see below)
+beadHeight = beadDepth + beadLand
 
 // ---- Guard ----
 plateThick = 2
@@ -47,8 +51,8 @@ hexFlat = hexR * sqrt(3)
 hexPitchX = hexFlat + hexWeb
 hexPitchY = 1.5 * hexR + hexWeb * sqrt(3) / 2
 
-// Rounded rectangle centred on the origin, as an extruded solid from z0.
-fn roundedBlock(@hl, hw, r, z0, h) {
+// Rounded rectangle centred on the origin, as a region on the plane z = z0.
+fn roundedRegion(@hl, hw, r, z0) {
   s = sketch(on = offsetPlane(XY, offset = z0)) {
     bottom = line(start = [-hl + r, -hw], end = [hl - r, -hw])
     br = arc(start = [hl - r, -hw], end = [hl, -hw + r], center = [hl - r, -hw + r])
@@ -60,15 +64,31 @@ fn roundedBlock(@hl, hw, r, z0, h) {
     bl = arc(start = [-hl, -hw + r], end = [-hl + r, -hw], center = [-hl + r, -hw + r])
   }
   hide(s)
-  return extrude(region(segments = [s.bottom, s.br]), length = h)
+  return region(segments = [s.bottom, s.br])
+}
+
+// The same outline extruded up by h.
+fn roundedBlock(@hl, hw, r, z0, h) {
+  return extrude(roundedRegion(hl, hw = hw, r = r, z0 = z0), length = h)
 }
 
 // Plate plus skirt as one block, then hollow out the rim pocket.
 outerBody = roundedBlock(outHalfL, hw = outHalfW, r = outR, z0 = 0, h = plateThick + skirtHeight)
 // Full-size pocket for the rim, then a narrower opening at the skirt tip.
 // The step between them is the bead that springs into the recess.
-pocket = roundedBlock(inHalfL, hw = inHalfW, r = inR, z0 = plateThick, h = rimDepth + depthClearance)
-beadHole = roundedBlock(inHalfL - beadDepth, hw = inHalfW - beadDepth, r = inR - beadDepth, z0 = plateThick + rimDepth + depthClearance - 0.5, h = beadHeight + 1.5)
+catchZ = plateThick + rimDepth + depthClearance // where the bead starts
+// Stops just short of catchZ so its top edge sits inside the slope cutter
+// rather than exactly on its surface.
+pocket = roundedBlock(inHalfL, hw = inHalfW, r = inR, z0 = plateThick, h = rimDepth + depthClearance - slopeLead / 2)
+// 45 deg slope: narrows by beadDepth over a height of beadDepth. It starts
+// slopeLead below catchZ and that much wider, so it overlaps the pocket
+// instead of sharing an edge with it (the engine refuses those subtracts).
+// That leaves a harmless 0.3 mm undercut in the skirt wall below the bead.
+beadSlope = loft([
+  roundedRegion(inHalfL + slopeLead, hw = inHalfW + slopeLead, r = inR + slopeLead, z0 = catchZ - slopeLead),
+  roundedRegion(inHalfL - beadDepth - slopeLead, hw = inHalfW - beadDepth - slopeLead, r = inR - beadDepth - slopeLead, z0 = catchZ + beadDepth + slopeLead)
+])
+beadHole = roundedBlock(inHalfL - beadDepth, hw = inHalfW - beadDepth, r = inR - beadDepth, z0 = catchZ + beadDepth - 0.5, h = beadLand + 1.5)
 
 // True if a hex at c sits inside the mesh area (inner outline less border),
 // with the rounded corners respected.
@@ -111,4 +131,4 @@ hexCenters = reduce([-9..9], initial = [], f = fn(@j, accum) {
 })
 hexCuts = map(hexCenters, f = hexCut)
 
-guard = subtract(outerBody, tools = concat([pocket, beadHole], items = hexCuts))
+guard = subtract(outerBody, tools = concat([pocket, beadSlope, beadHole], items = hexCuts))
